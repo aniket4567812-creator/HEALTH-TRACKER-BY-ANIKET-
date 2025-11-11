@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Health Tracker — Made by Aniket Chaudhary</title>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* ---------- CSS (All original design preserved + scroll/lag fix) ---------- */
+    :root{
+      --glass-bg: rgba(255,255,255,0.10);
+      --accent1: #a44fff;
+      --accent2: #4b6bff;
+      --accent3: #1fddff;
+      --pink: #ff4fd8;
+      --redheart: #e60023;
+      --text: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      background: linear-gradient(135deg, #0f1022 0%, #2a133a 40%, #6b2d8b 100%);
+      color:var(--text);
+    }
+
+    .card{
+      width: 980px;
+      max-width:100%;
+      border-radius:16px;
+      padding:20px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      display:flex;
+      gap:20px;
+      align-items:flex-start;
+    }
+
+    .left{
+      width:340px;
+      min-width:260px;
+      padding:18px;
+      border-radius:12px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      backdrop-filter: blur(6px);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+
+    h1.title{
+      margin:0 0 6px 0;
+      font-size:20px;
+      letter-spacing:0.2px;
+      color: var(--redheart);
+      text-align:center;
+      font-weight:700;
+    }
+
+    .subtitle{
+      text-align:center;
+      font-size:12px;
+      color: rgba(255,255,255,0.85);
+      margin-bottom:8px;
+    }
+
+    label{ font-size:13px; color: rgba(255,255,255,0.9); }
+    input[type="number"], select{
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.06);
+      padding:10px 12px;
+      border-radius:10px;
+      color:var(--text);
+      font-size:14px;
+      outline:none;
+    }
+    .row{ display:flex; gap:8px; }
+    .small{ flex:1; }
+
+    button.btn{
+      margin-top:6px;
+      background: linear-gradient(90deg,#ff4b1f,#1fddff);
+      border:none;
+      padding:10px;
+      border-radius:10px;
+      color:white;
+      font-weight:700;
+      cursor:pointer;
+      font-size:15px;
+      box-shadow: 0 8px 20px rgba(31,221,255,0.08);
+    }
+    button.btn:hover{ transform: translateY(-2px); }
+
+    .right{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      max-height: 450px;       /* fix container height */
+      overflow-y: auto;        /* enable scroll if needed */
+    }
+
+    .toprow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:4px;
+    }
+
+    .scoreBox{
+      min-width:160px;
+      background: linear-gradient(135deg,#0f1724, rgba(255,255,255,0.02));
+      border-radius:12px;
+      padding:12px;
+      text-align:center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+    }
+    .scoreBox .score{
+      font-size:34px;
+      font-weight:800;
+      color:var(--pink);
+    }
+    .scoreBox .sub{ font-size:12px; color:rgba(255,255,255,0.85); }
+
+    canvas{ 
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); 
+      border-radius:10px; 
+      padding:8px; 
+      width:100% !important;
+      height:300px !important;  /* fixed height to avoid scroll lag */
+      display:block;
+    }
+
+    #suggestions{
+      margin-top:6px;
+      padding:12px;
+      border-radius:10px;
+      background: linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      color: #fff;
+      font-weight:600;
+      font-size:15px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.35);
+    }
+
+    footer{
+      margin-top:10px;
+      font-size:13px;
+      color:var(--redheart);
+      text-align:center;
+    }
+
+    @media (max-width:920px){
+      .card{ flex-direction:column; align-items:stretch; }
+      .left{ width:100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="left">
+      <h1 class="title">❤️ Made by Aniket Chaudhary ❤️</h1>
+      <div class="subtitle">Smart Health Tracker — Advanced Score (BMI + Sleep + Water + Steps + HeartRate + SpO₂)</div>
+
+      <label>Weight (kg)</label>
+      <input id="weight" type="number" min="20" max="300" placeholder="e.g. 68">
+
+      <label>Height (cm)</label>
+      <input id="height" type="number" min="100" max="230" placeholder="e.g. 170">
+
+      <div class="row">
+        <div class="small">
+          <label>Sleep (hours)</label>
+          <input id="sleep" type="number" min="0" max="24" step="0.1" placeholder="7">
+        </div>
+        <div class="small">
+          <label>Water (glasses/day)</label>
+          <input id="water" type="number" min="0" max="30" placeholder="8">
+        </div>
+      </div>
+
+      <label>Steps (per day)</label>
+      <input id="steps" type="number" min="0" max="100000" placeholder="6000">
+
+      <div class="row">
+        <div class="small">
+          <label>Heart Rate (bpm)</label>
+          <input id="heart" type="number" min="30" max="220" placeholder="72">
+        </div>
+        <div class="small">
+          <label>SpO₂ (%)</label>
+          <input id="spO2" type="number" min="60" max="100" placeholder="98">
+        </div>
+      </div>
+
+      <button class="btn" onclick="calculateHealth()">Calculate Health Score</button>
+
+      <div style="margin-top:8px; font-size:13px; color:rgba(255,255,255,0.85)">
+        <strong>Note:</strong> Inputs are for estimation only — not a medical diagnosis.
+      </div>
+
+      <footer>© 2025 Made by Aniket Chaudhary ❤️</footer>
+    </div>
+
+    <div class="right">
+      <div class="toprow">
+        <div>
+          <div style="font-size:13px;color:rgba(255,255,255,0.9)">BMI</div>
+          <div id="bmiValue" style="font-size:20px;font-weight:700;color:var(--text)">--</div>
+        </div>
+
+        <div class="scoreBox">
+          <div style="font-size:12px;color:rgba(255,255,255,0.8)">Health Score</div>
+          <div id="scoreValue" class="score">--</div>
+          <div class="sub">100 is excellent</div>
+        </div>
+      </div>
+
+      <canvas id="healthChart"></canvas>
+
+      <div id="suggestions">Enter your data and press <strong>Calculate Health Score</strong> — motivational tips will appear here.</div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- JS (All old logic preserved + optimized chart lag) ----------
+    let scores = [];
+    const MAX_POINTS = 7;
+
+    const ctx = document.getElementById('healthChart').getContext('2d');
+
+    // Pre-create gradient
+    const gradient = ctx.createLinearGradient(0, 0, 600, 0);
+    gradient.addColorStop(0, '#ff4b1f');
+    gradient.addColorStop(1, '#1fddff');
+
+    let chart = new Chart(ctx, {
+      type: 'line',
+      data: { labels: [], datasets: [{ data: scores, borderColor: gradient, borderWidth: 4, tension: 0.3, pointRadius:4, pointBackgroundColor:'#fff', fill:false }]},
+      options: {
+        responsive:true,
+        maintainAspectRatio:false,
+        animation: { duration: 300, easing:'easeOutQuart' },
+        scales:{
+          x:{ grid:{display:false}, ticks:{color:'#fff'} },
+          y:{ min:0, max:100, ticks:{color:'#fff'}, grid:{color:'rgba(255,255,255,0.1)'} }
+        },
+        plugins:{ legend:{display:false} }
+      }
+    });
+
+    function calculateHealth(){
+      const w = +document.getElementById('weight').value;
+      const hcm = +document.getElementById('height').value;
+      const h = hcm/100;
+      const sleep = +document.getElementById('sleep').value;
+      const water = +document.getElementById('water').value;
+      const steps = +document.getElementById('steps').value;
+      const heart = +document.getElementById('heart').value;
+      const spO2 = +document.getElementById('spO2').value;
+
+      if(!w||!h){
+        alert('Please enter valid weight and height.');
+        return;
+      }
+
+      const bmi = +(w/(h*h)).toFixed(1);
+      document.getElementById('bmiValue').innerText = bmi;
+
+      let score = 100;
+      if(bmi<18.5) score -= Math.min(20,Math.round((18.5-bmi)*2.5));
+      else if(bmi>25) score -= Math.min(20,Math.round((bmi-25)*2.5));
+
+      if(sleep<7) score -= Math.min(15,Math.round((7-sleep)*3));
+      else if(sleep>9) score -= Math.min(8,Math.round((sleep-9)*2));
+
+      if(water<7) score -= Math.min(12,Math.round((7-water)*2));
+      if(steps<8000) score -= Math.min(18,Math.round((8000-steps)/1000*3.5));
+      if(heart&&(heart<60||heart>100)) score -= 12;
+      if(spO2&&spO2<95) score -= Math.min(20,(95-spO2)*2);
+
+      score = Math.max(0,Math.min(100,Math.round(score)));
+      document.getElementById('scoreValue').innerText = score;
+
+      // Suggestions (motivational)
+      let s = '';
+      if(score>=85) s="Fantastic — you're doing great! Keep the momentum: maintain regular sleep, stay hydrated, and keep moving. Small consistency wins matter.";
+      else if(score>=70) s="Good job! A few simple changes will push you higher — try to add a short daily walk, drink an extra glass of water, and stick to a steady sleep time.";
+      else if(score>=50) s="You're on the right track — let’s boost it! Aim for 7–8 hours sleep, 7+ glasses water, and 8000 steps. You can do it — one healthy habit at a time.";
+      else s="Heads up — let's turn things around! Start with sleep schedule, add short walks, hydrate more, and check SpO₂/heart if low. Small steps lead to big change — you got this!";
+
+      const tips=[];
+      if(sleep<7) tips.push("Try a consistent bedtime — 7–8 hours fuels your energy.");
+      if(water<7) tips.push("Carry a water bottle — aim for 7+ glasses.");
+      if(steps<8000) tips.push("Add two 20-min walks to reach your steps goal.");
+      if(bmi<18.5) tips.push("Increase balanced calories + protein to reach a healthy BMI.");
+      if(bmi>25) tips.push("Add cardio & strength, reduce sugary snacks for steady progress.");
+      if(spO2&&spO2<95) tips.push("Low SpO₂ — consult a doctor if you feel breathless.");
+      if(heart&&(heart<50||heart>110)) tips.push("Abnormal heart rate — consider a medical check-up.");
+
+      let extra='';
+      if(tips.length) extra="<br><br>Tips: <ul style='margin:6px 0 0 18px; color: #fff; font-weight:500;'><li style='margin-bottom:6px;'>"+tips.join("</li><li>")+"</li></ul>";
+      document.getElementById('suggestions').innerHTML = s+extra;
+
+      // Update chart
+      scores.push(score);
+      if(scores.length>MAX_POINTS) scores.shift();
+      updateChart();
+    }
+
+    function updateChart(){
+      chart.data.labels = scores.map((_,i)=> 'T-'+(scores.length-i-1));
+      chart.data.datasets[0].data = scores;
+      chart.update();
+    }
+
+    // Seed sample data
+    (function seedSample(){
+      const sample=[78,80,75,82];
+      scores=sample.slice();
+      updateChart();
+    })();
+
+  </script>
+</body>
+</html>
+
